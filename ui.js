@@ -26,7 +26,7 @@ window.QCUI = (() => {
       const b = document.createElement('div'); b.className = 'lvl';
       const cat = LEVEL_CATS[i];
       const btn = document.createElement('button'); btn.className = 'btn-orange lvl-btn'; btn.textContent = String(i + 1);
-      btn.setAttribute('aria-label', T('level') + ' ' + (i + 1));
+      btn.setAttribute('aria-label', T('level') + ' ' + (i + 1) + (best[i] ? ', ' + T('best') + ' ' + best[i].toLocaleString(LOC()) : ''));
       btn.onclick = () => { click(); startLevel(i); };
       if (cat) {
         const icon = document.createElement('button'); icon.className = 'lvl-icon'; icon.title = T('learn');
@@ -56,11 +56,12 @@ window.QCUI = (() => {
   function renderCredits() {
     const heads = L().creditHeads, box = $('#credit-list'); box.replaceChildren();
     CREDITS.forEach((names, i) => {
-      const h = document.createElement('h3'); h.textContent = heads[i]; box.appendChild(h);
-      const p = document.createElement('p'); names.forEach((n, j) => { if (j) p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(n)); }); box.appendChild(p);
+      const h = document.createElement('h2'); h.textContent = heads[i]; box.appendChild(h);
+      const tr = L().creditText || {};
+      const p = document.createElement('p'); names.forEach((n, j) => { if (j) p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(tr[n] || n)); }); box.appendChild(p);
     });
     const section = (head, names, cls) => {
-      const h = document.createElement('h3'); h.textContent = head; box.appendChild(h);
+      const h = document.createElement('h2'); h.textContent = head; box.appendChild(h);
       const p = document.createElement('p'); if (cls) p.className = cls;
       names.forEach((n, j) => { if (j) p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(n)); });
       box.appendChild(p);
@@ -70,8 +71,8 @@ window.QCUI = (() => {
   }
   function updateToggles() {
     const A = window.QC.Audio;
-    for (const id of ['#opt-sound', '#menu-sound']) { const el = $(id); if (el) { el.textContent = T('sound') + C() + (A.sfx ? T('on') : T('off')); } }
-    for (const id of ['#opt-music', '#menu-music']) { const el = $(id); if (el) { el.textContent = T('music') + C() + (A.music ? T('on') : T('off')); } }
+    for (const id of ['#opt-sound', '#menu-sound']) { const el = $(id); if (el) { el.textContent = T('sound') + C() + (A.sfx ? T('on') : T('off')); el.setAttribute('aria-pressed', A.sfx); } }
+    for (const id of ['#opt-music', '#menu-music']) { const el = $(id); if (el) { el.textContent = T('music') + C() + (A.music ? T('on') : T('off')); el.setAttribute('aria-pressed', A.music); } }
   }
   function toggleSfx() { const A = window.QC.Audio; A.sfx = !A.sfx; window.QC.SAVE.sfx = A.sfx; window.QC.persist(); updateToggles(); click(); }
   function toggleMusic() { const A = window.QC.Audio; A.music = !A.music; window.QC.SAVE.music = A.music; window.QC.persist(); A.unlock(); A.applyMusic(); updateToggles(); click(); }
@@ -84,6 +85,7 @@ window.QCUI = (() => {
     document.body.classList.remove('ingame'); $('#game').tabIndex = -1; show($('#menu'), true); show($('#hud'), false); show($('#results'), false); show($('#options'), false);
     show($('#levels'), false); show($('#start'), true);
     renderLevels();
+    const ae = document.activeElement; if (ae && ae !== document.body) $('#btn-play').focus(); // coming back from a level: don't leave focus on a hidden button
   }
   function startLevel(i, retry) {
     currentLevel = i;
@@ -105,13 +107,21 @@ window.QCUI = (() => {
     if (pop) { const b = $('#hud-box'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   }
   let tutOpen = true, tutCat = null;
-  function tutorial(cat) { tutCat = cat; renderTut(); announce(T('next-cat') + C() + T('cat-type-' + cat.type) + '. ' + T('cat-description-' + cat.type)); }
+  // keyboard wording once the player has used the keyboard (falls back to the touch wording)
+  const catDesc = type => { const k = 'cat-description-' + type; return window.QC.kbUsed && (L()[k + '-kb'] || STRINGS.en[k + '-kb']) ? T(k + '-kb') : T(k); };
+  function tutorial(cat) { tutCat = cat; renderTut(); announce(T('next-cat') + C() + T('cat-type-' + cat.type) + '. ' + catDesc(cat.type)); }
+  function keyboardUsed() { renderTut(); }
+  let aimTimer = 0;
+  function aimStatus(ang, power) { // announced after a short pause in key presses, so it isn't chatty
+    clearTimeout(aimTimer); if (ang == null) return;
+    aimTimer = setTimeout(() => announce(T('aim-status').replace('{a}', Math.round(ang)).replace('{p}', Math.round(power * 100))), 600);
+  }
   function renderTut() {
     const box = $('#tut');
     if (!tutCat) { box.hidden = true; return; }
     box.hidden = false;
     $('#tut-name').textContent = T('cat-type-' + tutCat.type);
-    $('#tut-desc').textContent = T('cat-description-' + tutCat.type);
+    $('#tut-desc').textContent = catDesc(tutCat.type);
     $('#tut-desc').hidden = !tutOpen;
     $('#tut-toggle span').textContent = tutOpen ? '×' : '?';
     $('#tut-toggle').setAttribute('aria-label', T(tutOpen ? 'hide-tip' : 'show-tip'));
@@ -130,7 +140,8 @@ window.QCUI = (() => {
       add('+ ' + T('cat-bonus') + C() + (1000).toLocaleString(LOC()) + ' × ' + Math.round(bonus / 1000));
       add(T('total-score') + C() + (sc + bonus).toLocaleString(LOC()), 'total');
     } else {
-      const tips = L().tips; add(T('tip') + C() + tips[Math.floor(Math.random() * tips.length)], 'tip');
+      const tips = L().tips, i = Math.floor(Math.random() * tips.length), kb = window.QC.kbUsed && (L().tipsKb || {})[i];
+      add(T('tip') + C() + (kb || tips[i]), 'tip');
     }
     $('#res-next').disabled = idx >= 9;
     show(r, true); show($('#options'), false);
@@ -180,5 +191,5 @@ window.QCUI = (() => {
     });
     applyText();
   }
-  return { announce, init, applyText, showMenu, startLevel, levelStarted, score, tutorial, catFired, results };
+  return { announce, init, applyText, showMenu, startLevel, levelStarted, score, tutorial, catFired, results, keyboardUsed, aimStatus };
 })();
