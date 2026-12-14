@@ -2,7 +2,15 @@
 // (the original game downloaded its translations from a server that is no longer online).
 const STRINGS = {
   en: {
-    'play': 'Play', 'options': 'Options', 'cats-left': 'Cats left', 'close': 'Close', 'show-tip': 'Show cat tip', 'hide-tip': 'Hide cat tip', 'box-freed': 'Kitten box freed: {n} of {m}', 'next-cat': 'Next cat', 'pick-cat': 'Choose the real cat. Tap it, or use the arrow keys and press Space.', 'game-label': 'Quantum Cats play area', 'kb-help': 'Keyboard: press Space to aim, Up and Down to change the angle, Left and Right to change the power, then Space to launch. Escape cancels. When not aiming, Left and Right look around. Space also uses a cat’s power while it flies.', 'boxes-label': 'Kitten boxes freed', 'credits': 'Credits', 'credits-title': 'Credits', 'language': 'Français',
+    'play': 'Play', 'options': 'Options', 'cats-left': 'Cats left', 'close': 'Close', 'show-tip': 'Show cat tip', 'hide-tip': 'Hide cat tip', 'box-freed': 'Kitten box freed: {n} of {m}', 'next-cat': 'Next cat', 'pick-cat': 'Choose the real cat. Tap it, or use the arrow keys and press Space.', 'game-label': 'Quantum Cats play area', 'kb-help': 'Keyboard: press Space to aim, Up and Down to change the angle, Left and Right to change the power, then Space to launch. Escape cancels. When not aiming, Left and Right look around. Space also uses a cat’s power while it flies. C rotates the waiting cats.', 'boxes-label': 'Kitten boxes freed', 'credits': 'Credits', 'credits-title': 'Credits', 'language': 'Français',
+    'aim-status': 'Angle {a} degrees, power {p} percent', 'super-pick': 'Cat {n} of {m} selected',
+    'shot-summary': 'Shot over. Kitten boxes freed: {b} of {g}. Cats left: {c}.',
+    'queue-order': 'Waiting cats, in order: {list}.', 'queue-none': 'No other cats waiting.', 'best': 'best score',
+    // keyboard versions, shown once the player has used the keyboard
+    'cat-description-classy-kb': 'Press Space, set the angle and power with the arrow keys, then press Space to launch. She follows Newton’s laws, so you know where she’s going.',
+    'cat-description-schro-kb': 'Launches as three cats at once. When they’re about to hit something, choose the real one with the arrow keys and press Space.',
+    'cat-description-fuzzy-kb': 'Becomes a cloud of possibilities. Press Space while she’s flying to find out where she lands.',
+    'tipsKb': { 0: 'While aiming, press the Right arrow to launch harder.', 1: 'Press Up to aim higher and Down to aim lower.', 4: 'Press C to change the order of the waiting cats.' },
     'select-a-level': 'Select a Level', 'cat-levels': 'Meet the cats', 'lab-levels': 'In the lab',
     'score': 'Score', 'you-win': 'You Win!', 'try-again': 'Try Again', 'cat-bonus': 'Cat Bonus',
     'total-score': 'Total Score', 'tip': 'Tip', 'next': 'Next', 'retry': 'Retry', 'wl-menu': 'Menu',
@@ -34,11 +42,18 @@ const STRINGS = {
       fuzzy: { title: 'Uncertainty', name: 'Fuzzy', bio: 'You are never certain where you’ll find this cat. There’s a fundamental limit on how much information you can know about her.', facts: 'Heisenberg’s uncertainty principle says that there is a fundamental limit on how much information one can know about the state of a quantum system.' }
     },
     thanksList: ['Mike and Ophelia Lazaridis', 'The Province of Ontario', 'The Government of Canada', 'The Quantum Arcade by UBC Geering Up Engineering Outreach'],
-    bugsHead: 'Bugs?', bugsLine: 'Email iqc-outreach@uwaterloo.ca',
+    bugsHead: 'Bugs, errors, or accessibility issues?', bugsLine: 'Email iqc-outreach@uwaterloo.ca',
     creditHeads: ['Concept and Design', 'Game Developers', 'Art', 'IQC Scientific Contributors', 'IQC Project Managers', 'HTML version', 'Special Thanks']
   },
   fr: {
-    'play': 'Jouer', 'options': 'Options', 'cats-left': 'Chats restants', 'close': 'Fermer', 'show-tip': 'Afficher le conseil', 'hide-tip': 'Masquer le conseil', 'box-freed': 'Boîte de chatons libérée : {n} sur {m}', 'next-cat': 'Prochain chat', 'pick-cat': 'Choisis le vrai chat. Touche-le, ou utilise les flèches puis appuie sur Espace.', 'game-label': 'Zone de jeu Quantum Cats', 'kb-help': 'Clavier : appuie sur Espace pour viser, Haut et Bas pour l’angle, Gauche et Droite pour la puissance, puis Espace pour lancer. Échap annule. Sans viser, Gauche et Droite déplacent la vue. Espace active aussi le pouvoir d’un chat en vol.', 'boxes-label': 'Boîtes de chatons libérées', 'credits': 'Crédits', 'credits-title': 'Crédits', 'language': 'English',
+    'play': 'Jouer', 'options': 'Options', 'cats-left': 'Chats restants', 'close': 'Fermer', 'show-tip': 'Afficher le conseil', 'hide-tip': 'Masquer le conseil', 'box-freed': 'Boîte de chatons libérée : {n} sur {m}', 'next-cat': 'Prochain chat', 'pick-cat': 'Choisis le vrai chat. Touche-le, ou utilise les flèches puis appuie sur Espace.', 'game-label': 'Zone de jeu Quantum Cats', 'kb-help': 'Clavier : appuie sur Espace pour viser, Haut et Bas pour l’angle, Gauche et Droite pour la puissance, puis Espace pour lancer. Échap annule. Sans viser, Gauche et Droite déplacent la vue. Espace active aussi le pouvoir d’un chat en vol. C fait tourner les chats en attente.', 'boxes-label': 'Boîtes de chatons libérées', 'credits': 'Crédits', 'credits-title': 'Crédits', 'language': 'English',
+    'aim-status': 'Angle {a} degrés, puissance {p} pour cent', 'super-pick': 'Chat {n} sur {m} sélectionné',
+    'shot-summary': 'Lancer terminé. Boîtes de chatons libérées : {b} sur {g}. Chats restants : {c}.',
+    'queue-order': 'Chats en attente, dans l’ordre : {list}.', 'queue-none': 'Aucun autre chat en attente.', 'best': 'meilleur pointage',
+    'cat-description-classy-kb': 'Appuie sur Espace, règle l’angle et la puissance avec les flèches, puis appuie sur Espace pour lancer. Elle suit les lois de Newton : tu sais où elle va.',
+    'cat-description-schro-kb': 'Il part en trois chats à la fois. Juste avant l’impact, choisis le vrai avec les flèches puis appuie sur Espace.',
+    'cat-description-fuzzy-kb': 'Elle devient un nuage de possibilités. Appuie sur Espace pendant son vol pour savoir où elle atterrit.',
+    'tipsKb': { 0: 'Pendant que tu vises, appuie sur la flèche droite pour lancer plus fort.', 1: 'Appuie sur Haut pour viser plus haut et sur Bas pour viser plus bas.', 4: 'Appuie sur C pour changer l’ordre des chats en attente.' },
     'select-a-level': 'Choisis un niveau', 'cat-levels': 'Rencontre les chats', 'lab-levels': 'Au labo',
     'score': 'Pointage', 'you-win': 'Bravo!', 'try-again': 'Essaie encore', 'cat-bonus': 'Bonus chats',
     'total-score': 'Pointage total', 'tip': 'Astuce', 'next': 'Suivant', 'retry': 'Recommencer', 'wl-menu': 'Menu',
@@ -70,7 +85,17 @@ const STRINGS = {
       fuzzy: { title: 'Incertitude', name: 'Fuzzy', bio: 'On n’est jamais certain de l’endroit où on trouvera cette chatte. Il y a une limite fondamentale à ce qu’on peut savoir sur elle.', facts: 'Le principe d’incertitude de Heisenberg dit qu’il existe une limite fondamentale à l’information qu’on peut connaître sur l’état d’un système quantique.' }
     },
     thanksList: ['Mike et Ophelia Lazaridis', 'La province de l’Ontario', 'Le gouvernement du Canada', 'The Quantum Arcade par UBC Geering Up Engineering Outreach'],
-    bugsHead: 'Un bogue?', bugsLine: 'Écris à iqc-outreach@uwaterloo.ca',
+    bugsHead: 'Bogues, erreurs ou problèmes d’accessibilité?', bugsLine: 'Écris à iqc-outreach@uwaterloo.ca',
+    // French versions of CREDITS lines (keyed by the English line; a line missing here shows in English)
+    creditText: {
+      'James Wallace (Faculty, UW School of Public Health and Health Systems)': 'James Wallace (Corps professoral, School of Public Health and Health Systems, Université de Waterloo)',
+      'Victor Cheung (PhD Graduate, Systems Design Engineering)': 'Victor Cheung (Titulaire d’un doctorat, génie de la conception de systèmes)',
+      'Neil Randall (Director, The Games Institute)': 'Neil Randall (Direction, The Games Institute)',
+      'Mike Brown (Independent)': 'Mike Brown (Pigiste)',
+      'Jagger Nast (BMath, UW Applied Mathematics)': 'Jagger Nast (B. Math., mathématiques appliquées, Université de Waterloo)',
+      'Keith McLean (Independent)': 'Keith McLean (Pigiste)',
+      'Ported from the Unity project by Claude (Anthropic), 2026': 'Adapté du projet Unity par Claude (Anthropic), 2026'
+    },
     creditHeads: ['Concept et conception', 'Développement du jeu', 'Illustrations', 'Collaborateurs scientifiques de l’IQC', 'Gestion de projet à l’IQC', 'Version HTML', 'Remerciements spéciaux']
   }
 };

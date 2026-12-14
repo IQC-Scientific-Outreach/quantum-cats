@@ -737,6 +737,7 @@ class Level {
     if (impact >= 10) this.cam.shake(0.1 * clamp(impact / 40, 0, 1), 0.75 * clamp(impact / 40, 0, 1));
     if (this.contactFire === cat.fireId) return;
     this.contactFire = cat.fireId;
+    this.summaryT = 2.5; // announce a short shot summary once things have settled a little
     if (this.state !== 'ready' && this.state !== 'over') {
       this.state = 'contact';
       this.cam.free(true);
@@ -812,6 +813,17 @@ class Level {
     }
     this.cam.dragStart(wx);
   }
+  rotateQueue() { // keyboard: move the first waiting cat to the back of the line
+    const q = this.queue;
+    if (q.length < 2) { UI.announce(T('queue-none')); return; }
+    if (this.swapSel) { const c = this.swapSel; c.swapping = false; c.body.gravityScale = 1; c.selected = false; this.swapSel = null; }
+    const slots = q.map(c => ({ x: c.x, y: c.y, m: c.moveTo, yi: c.yInitial }));
+    const nq = q.slice(1).concat(q[0]);
+    nq.forEach((c, i) => { c.body.setTransform(slots[i].x, slots[i].y, 0); c.moveTo = slots[i].m; c.yInitial = slots[i].yi; });
+    q.splice(0, q.length, ...nq);
+    Audio.play('ui-click', 0.5);
+    UI.announce(T('queue-order').replace('{list}', q.map(c => c.name()).join(', ')));
+  }
   arrowClick(sx, sy) { // tapping an off-screen arrow brings the camera to what it points at
     const a = (this.arrows || []).find(a => Math.hypot(a.x - sx, a.y - sy) < 34);
     if (!a) return false;
@@ -828,11 +840,12 @@ class Level {
     if (this.pausedBy === 'super') {
       const sc = this.superCats || []; if (!sc.length) return false;
       this.kbSuper = this.kbSuper || 0;
-      if (arrows.includes(k)) { this.kbSuper = (this.kbSuper + (k === 'ArrowLeft' || k === 'ArrowDown' ? -1 : 1) + sc.length) % sc.length; this.kbUsed = true; return true; }
+      if (arrows.includes(k)) { this.kbSuper = (this.kbSuper + (k === 'ArrowLeft' || k === 'ArrowDown' ? -1 : 1) + sc.length) % sc.length; this.kbUsed = true; UI.announce(T('super-pick').replace('{n}', this.kbSuper + 1).replace('{m}', sc.length)); return true; }
       if (act) { this.superSelect(sc[this.kbSuper % sc.length]); this.kbSuper = 0; return true; }
       return false;
     }
     if (this.pausedBy) return false;
+    if ((k === 'c' || k === 'C') && !r.aiming) { this.rotateQueue(); return true; }
     const fuzzy = this.cats.find(c => c instanceof FuzzyCat && c.state === 'inair' && !c.abilityUsed);
     if (fuzzy && act) { fuzzy.tap(); return true; }
     if (r.aiming && r.kb) {
@@ -840,14 +853,14 @@ class Level {
       else if (k === 'ArrowDown') r.kb.ang = Math.max(-40, r.kb.ang - 3);
       else if (k === 'ArrowRight') r.kb.power = Math.min(1, r.kb.power + 0.05);
       else if (k === 'ArrowLeft') r.kb.power = Math.max(0.2, r.kb.power - 0.05);
-      else if (act) { r.kb = null; r.release(); return true; }
-      else if (k === 'Escape') { r.kb = null; r.stretch = 0; r.release(); return true; }
+      else if (act) { r.kb = null; UI.aimStatus(); r.release(); return true; }
+      else if (k === 'Escape') { r.kb = null; UI.aimStatus(); r.stretch = 0; r.release(); return true; }
       else return false;
-      r.kbAim(); return true;
+      r.kbAim(); UI.aimStatus(r.kb.ang, r.kb.power); return true;
     }
     if (act && r.state === 'ready' && r.cat) {
       const st = r.startPos(); this.kbUsed = true;
-      if (r.tryGrab(st[0], st[1])) { r.kb = { ang: 25, power: 0.75 }; r.kbAim(); }
+      if (r.tryGrab(st[0], st[1])) { r.kb = { ang: 25, power: 0.75 }; r.kbAim(); UI.aimStatus(r.kb.ang, r.kb.power); }
       return true;
     }
     if (k === 'ArrowLeft' || k === 'ArrowRight') { this.cam.target = null; this.cam.firstMove = true; this.cam.inertia = 0; this.cam.tx += k === 'ArrowLeft' ? -5 : 5; return true; }
@@ -862,8 +875,12 @@ class Level {
     if (this.firstLoad) { this.firstLoad = false; this.loadNextCat(); }
     if (this.pausedBy) {
       this.pauseT += rdt;
-      if (this.pausedBy === 'super' && this.pauseT > 4) { const sc = this.superCats || []; if (sc.length) this.superSelect(sc[randInt(0, sc.length)]); else this.pause(false); }
+      if (this.pausedBy === 'super' && !(this.superCats || []).length) this.pause(false); // no time limit: wait for the player's choice
       if (this.pausedBy === 'fuzzy') { for (const c of this.cats) if (c instanceof FuzzyCat && c.targets) c.pickStep(rdt); if (this.pauseT > 4) { for (const c of this.cats) if (c instanceof FuzzyCat && !c.shot && c.abilityUsed) c.shoot(); this.pause(false); } }
+    }
+    if (this.summaryT > 0 && !this.pausedBy) {
+      this.summaryT -= rdt;
+      if (this.summaryT <= 0 && this.state !== 'over') UI.announce(T('shot-summary').replace('{b}', this.boxes).replace('{g}', this.boxGoal).replace('{c}', this.L.cats.length - this.fireId));
     }
     const dt = rdt * this.timeScale;
     this.time += dt;
@@ -1128,7 +1145,7 @@ class Camera {
     this.target = obj; this.inertia = 0; this.firstMove = true;
   }
   free(force, laser) { if (force || (laser && this.target === laser)) { this.target = null; this.inertia = 0; this.tx = this.x; } }
-  shake(i, t) { if (REDUCED_MOTION.matches) return; this.shakeI = i; this.shakeT = t; }
+  shake(i, t) { if (REDUCED_MOTION.matches) return; this.shakeI = i; this.shakeT = t; this.shakeT0 = t; this.shakeA = rand(0, 6.28); }
   dragStart(wx) { this.drag = { lastSx: null }; this.firstMove = true; this.inertia = 0; this.target = null; }
   dragMove(sx) { if (!this.drag) return; if (this.drag.lastSx !== null) { const d = (sx - this.drag.lastSx) / this.ppu(); this.tx -= d; this.inertia = -d / Math.max(S.frameDt, 0.008); } this.drag.lastSx = sx; this.drag.t = performance.now(); }
   dragEnd() { if (this.drag && performance.now() - (this.drag.t || 0) > 80) this.inertia = 0; this.drag = null; }
@@ -1152,7 +1169,12 @@ class Camera {
     this.tx = lo > hi ? (lo + hi) / 2 : clamp(this.tx, lo, hi);
     this.x = this.drag ? this.tx : smoothDamp(this.x, this.tx, this.vel, this.c.m_LerpTime ?? 0.25, dt);
     this.x = lo > hi ? (lo + hi) / 2 : clamp(this.x, lo - 0.5, hi + 0.5);
-    if (this.shakeT > 0) { this.shakeT -= dt; const o = insideUnitCircle(); this.sx = o[0] * this.shakeI; this.sy = o[1] * this.shakeI; } else { this.sx = this.sy = 0; }
+    if (this.shakeT > 0) {
+      // A smooth wobble at 2.5 Hz that fades out. A random jolt every frame flickers the whole scene
+      // fast enough to count as flashing (WCAG 2.3.1); this stays under 3 flashes a second.
+      this.shakeT -= dt; const e = this.shakeT0 - this.shakeT, k = Math.max(0, this.shakeT / this.shakeT0) * this.shakeI * Math.sin(2 * Math.PI * 2.5 * e);
+      this.sx = Math.cos(this.shakeA) * k; this.sy = Math.sin(this.shakeA) * k;
+    } else { this.sx = this.sy = 0; }
   }
 }
 
@@ -1174,6 +1196,7 @@ function toWorld(e) {
   return [cam.x + (sx - W / 2) / ppu, cam.drawY() - (sy - H / 2) / ppu, sx, sy];
 }
 let activePointer = null;
+let KB_USED = false; // once the player uses the keyboard, tips switch to keyboard wording
 cv.addEventListener('pointerdown', e => { if (!S || activePointer !== null) return; activePointer = e.pointerId; cv.setPointerCapture(e.pointerId); Audio.unlock(); const [x, y, sx, sy] = toWorld(e); if (S.arrowClick(sx, sy)) { activePointer = null; return; } S.pointerDown(x, y); S.cam.dragMove && S.cam.drag && S.cam.dragMove(sx); });
 cv.addEventListener('pointermove', e => { if (!S || e.pointerId !== activePointer) return; const [x, y, sx] = toWorld(e); S.pointerMove(x, y, sx); });
 const up = e => { if (!S || e.pointerId !== activePointer) return; activePointer = null; S.pointerUp(); };
@@ -1183,7 +1206,7 @@ window.addEventListener('keydown', e => {
   const ae = document.activeElement;
   if (ae && ae !== cv && ae !== document.body && ae.closest && ae.closest('button, input, [role=dialog]')) return;
   Audio.unlock();
-  if (S.keyDown(e.key)) { e.preventDefault(); e.stopPropagation(); }
+  if (S.keyDown(e.key)) { e.preventDefault(); e.stopPropagation(); if (!KB_USED) { KB_USED = true; UI.keyboardUsed(); } }
 }, true);
 document.addEventListener('visibilitychange', () => {
   if (!Audio.musicEl) return;
@@ -1197,6 +1220,7 @@ window.QC = {
   get level() { return S; },
   T, setLang: l => { if (l !== 'en' && l !== 'fr') return; LANG = l; SAVE.lang = l; persist(); },
   get lang() { return LANG; },
+  get kbUsed() { return KB_USED; },
   Audio, SAVE, persist, LEVEL_KEYS,
   setOptions: open => { if (S) S.optionsOpen = open; },
   resize
